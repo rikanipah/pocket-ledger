@@ -16,7 +16,7 @@
 
 ## 软件特色
 
-APP 图标是直接让Gemini扣的 [クドリャフカ](https://bangumi.tv/character/361) 应当是本软件特色。
+APP 图标是直接让Gemini扣的 [クドリャフカ](https://bangumi.tv/character/361) 应当是本软件特色（并不）
 
 功能与市面上大多记账功能大差不差，只是对本人记账需要的个性化功能添加与修改。
 
