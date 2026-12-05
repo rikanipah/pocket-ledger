@@ -47,6 +47,15 @@ export function LedgerPage({
   const [detailTx, setDetailTx] = useState<Transaction | null>(null)
   const [editTx, setEditTx] = useState<Transaction | null>(null)
 
+  const walletScope = useMemo(() => {
+    if (!walletFilter) return null
+    const ids = new Set<string>([walletFilter])
+    for (const w of wallets) {
+      if (w.parentId === walletFilter) ids.add(w.id)
+    }
+    return ids
+  }, [walletFilter, wallets])
+
   const filtered = useMemo(() => {
     let list = transactions
     if (dayRange) {
@@ -57,8 +66,10 @@ export function LedgerPage({
     } else {
       list = filterByMonth(list, month)
     }
-    if (walletFilter) {
-      list = list.filter((tx) => tx.walletId === walletFilter || tx.toWalletId === walletFilter)
+    if (walletScope) {
+      list = list.filter(
+        (tx) => walletScope.has(tx.walletId) || (!!tx.toWalletId && walletScope.has(tx.toWalletId)),
+      )
     }
     if (typeFilter !== 'all') list = list.filter((tx) => tx.type === typeFilter)
     if (categoryFilter.length > 0) {
@@ -81,12 +92,12 @@ export function LedgerPage({
       })
     }
     return list
-  }, [transactions, month, dayRange, walletFilter, typeFilter, keyword, categoryFilter, categoryById])
+  }, [transactions, month, dayRange, walletScope, typeFilter, keyword, categoryFilter, categoryById])
 
   const summary = useMemo(() => totals(filtered), [filtered])
   const netChange = useMemo(
-    () => (walletFilter ? walletNetChange(filtered, walletFilter) : 0),
-    [filtered, walletFilter],
+    () => (walletScope ? walletNetChange(filtered, walletScope) : 0),
+    [filtered, walletScope],
   )
   const walletObj = walletFilter ? wallets.find((w) => w.id === walletFilter) : undefined
 

@@ -334,15 +334,6 @@ export function WalletManageSheet({
           }}
           title="钱包管理"
           disableEsc={subView !== null}
-          footer={
-            <Button
-              onClick={() => setForm({ open: true, wallet: null, parentId: undefined })}
-              className="w-full"
-            >
-              <Plus size={15} />
-              新增一级钱包
-            </Button>
-          }
         >
           <div className="overflow-hidden rounded-2xl border border-line/70 bg-white">
             <button

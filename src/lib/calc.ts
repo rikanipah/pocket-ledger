@@ -34,6 +34,20 @@ export function computeBalances(
   return balances
 }
 
+export function computeAggregatedBalances(
+  wallets: Wallet[],
+  transactions: Transaction[],
+): Record<string, number> {
+  const own = computeBalances(wallets, transactions)
+  const totalsMap: Record<string, number> = { ...own }
+  for (const w of wallets) {
+    if (w.parentId && totalsMap[w.parentId] !== undefined) {
+      totalsMap[w.parentId] += own[w.id] ?? 0
+    }
+  }
+  return totalsMap
+}
+
 export function computeTotalAssets(
   wallets: Wallet[],
   transactions: Transaction[],
@@ -65,15 +79,20 @@ export function totals(transactions: Transaction[]): {
   return { expense, income, net: income - expense }
 }
 
-export function walletNetChange(transactions: Transaction[], walletId: string): number {
+export function walletNetChange(
+  transactions: Transaction[],
+  walletIds: string | Set<string>,
+): number {
+  const has = (id?: string) =>
+    !!id && (typeof walletIds === 'string' ? id === walletIds : walletIds.has(id))
   let delta = 0
   for (const tx of transactions) {
     const amt = txCents(tx)
-    if (tx.type === 'expense' && tx.walletId === walletId) delta -= amt
-    else if (tx.type === 'income' && tx.walletId === walletId) delta += amt
+    if (tx.type === 'expense' && has(tx.walletId)) delta -= amt
+    else if (tx.type === 'income' && has(tx.walletId)) delta += amt
     else if (tx.type === 'transfer') {
-      if (tx.walletId === walletId) delta -= amt
-      if (tx.toWalletId === walletId) delta += amt
+      if (has(tx.walletId)) delta -= amt
+      if (has(tx.toWalletId)) delta += amt
     }
   }
   return delta
@@ -267,17 +286,24 @@ export function walletTotals(
   type: CategoryType,
   wallets: Wallet[],
 ): WalletTotal[] {
+  const byId = new Map(wallets.map((w) => [w.id, w]))
+  const rootIdOf = (id: string): string => {
+    const w = byId.get(id)
+    if (!w) return id
+    return w.parentId && byId.has(w.parentId) ? w.parentId : w.id
+  }
   const map = new Map<string, number>()
   let sum = 0
   for (const tx of transactions) {
     if (tx.type !== type) continue
     const amt = txCents(tx)
-    map.set(tx.walletId, (map.get(tx.walletId) ?? 0) + amt)
+    const rootId = rootIdOf(tx.walletId)
+    map.set(rootId, (map.get(rootId) ?? 0) + amt)
     sum += amt
   }
   const result: WalletTotal[] = []
   for (const [walletId, total] of map) {
-    const w = wallets.find((item) => item.id === walletId)
+    const w = byId.get(walletId)
     result.push({
       walletId,
       name: w?.name ?? '已删除钱包',

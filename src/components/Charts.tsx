@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { TrendPoint } from '../lib/calc'
+import { formatAmount, toYuan } from '../lib/money'
 
 export interface Slice {
   name: string
@@ -8,9 +9,10 @@ export interface Slice {
 }
 
 function compactYuan(cents: number): string {
-  const yuan = cents / 100
+  const yuan = toYuan(cents)
   if (yuan >= 10000) return `${(yuan / 10000).toFixed(1).replace(/\.0$/, '')}万`
   if (Number.isInteger(yuan)) return String(yuan)
+  if (yuan < 1) return yuan.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
   return yuan.toFixed(yuan >= 100 ? 0 : 1).replace(/\.0$/, '')
 }
 
@@ -116,7 +118,7 @@ export function BarChart({
                 type="button"
                 onClick={() => onSelect?.(point)}
                 className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end"
-                title={`${point.dateLabel} ¥${(point.value / 100).toFixed(2)}`}
+                title={`${point.dateLabel} ¥${formatAmount(point.value)}`}
               >
                 {point.value > 0 && (
                   <span

@@ -32,6 +32,8 @@ export interface WalletInput {
   parentId?: string
 
   groupId?: string
+
+  adoptChildId?: string
 }
 
 export interface CategoryInput {
@@ -43,6 +45,8 @@ export interface CategoryInput {
   parentId?: string
 
   groupId?: string
+
+  adoptChildId?: string
 }
 
 export interface GroupInput {

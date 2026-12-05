@@ -3,7 +3,7 @@ import { Check, Clock, Delete, StickyNote } from 'lucide-react'
 import type { Transaction } from '../types/ledger'
 import type { TransactionInput } from '../store/useLedgerStore'
 import { useLedger } from '../store/useLedgerStore'
-import { centsToInput, parseYuanToCents, pressKey, toCents } from '../lib/money'
+import { centsToInput, parseYuanToCents, pressKey, toCents, toYuan } from '../lib/money'
 import { formatDateTime, nowISO } from '../lib/date'
 import { getLastWalletId, setLastWalletId } from '../store/storage'
 import { toast } from '../lib/toast'
@@ -142,7 +142,7 @@ export function QuickEntrySheet({
     }
     onSubmit({
       type: mode,
-      amount: cents / 100,
+      amount: toYuan(cents),
       categoryId: category.id,
       walletId,
       note,

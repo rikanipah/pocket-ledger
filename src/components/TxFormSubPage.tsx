@@ -10,7 +10,7 @@ import {
 import type { Category, CategoryType, Transaction } from '../types/ledger'
 import { useLedger } from '../store/useLedgerStore'
 import type { TransactionInput } from '../store/useLedgerStore'
-import { centsToInput, formatAmount, parseYuanToCents, toCents } from '../lib/money'
+import { centsToInput, formatAmount, parseYuanToCents, toCents, toYuan } from '../lib/money'
 import { formatDateTime, nowISO } from '../lib/date'
 import {
   getCategoryLastWalletId,
@@ -189,7 +189,7 @@ export function TxFormSubPage({
     }
     onSubmit({
       type,
-      amount: cents / 100,
+      amount: toYuan(cents),
       categoryId,
       walletId,
       note: note.trim(),

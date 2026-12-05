@@ -3,7 +3,7 @@ import { ArrowLeftRight, Check, ChevronDown, Clock } from 'lucide-react'
 import type { Transaction } from '../types/ledger'
 import type { TransactionInput } from '../store/useLedgerStore'
 import { useLedger } from '../store/useLedgerStore'
-import { formatMoney, parseYuanToCents, toCents } from '../lib/money'
+import { centsToInput, formatMoney, parseYuanToCents, toCents, toYuan } from '../lib/money'
 import { formatDateTime, nowISO } from '../lib/date'
 import { resolveIcon } from '../lib/icons'
 import { toast } from '../lib/toast'
@@ -75,7 +75,7 @@ export function TransferPanel({
     () => editing?.toWalletId ?? activeWallets[1]?.id ?? activeWallets[0]?.id ?? '',
   )
   const [amount, setAmount] = useState(() =>
-    editing ? (toCents(editing.amount) / 100).toFixed(2) : '',
+    editing ? centsToInput(toCents(editing.amount)) : '',
   )
   const [note, setNote] = useState(() => editing?.note ?? '')
   const [timeMode, setTimeMode] = useState<'now' | 'custom'>(() => (editing ? 'custom' : 'now'))
@@ -89,7 +89,7 @@ export function TransferPanel({
     if (editing) {
       setFrom(editing.walletId)
       setTo(editing.toWalletId ?? '')
-      setAmount((toCents(editing.amount) / 100).toFixed(2))
+      setAmount(centsToInput(toCents(editing.amount)))
       setNote(editing.note)
       setTimeMode('custom')
       setCustomISO(editing.timestamp)
@@ -130,7 +130,7 @@ export function TransferPanel({
 
     onSubmit({
       type: 'transfer',
-      amount: cents / 100,
+      amount: toYuan(cents),
       walletId: from,
       toWalletId: to,
       note,
@@ -184,7 +184,7 @@ export function TransferPanel({
           value={amount}
           onChange={(e) => {
             const next = e.target.value.replace(/[^\d.]/g, '')
-            if (/^\d*(\.\d{0,2})?$/.test(next)) setAmount(next)
+            if (/^\d*(\.\d{0,6})?$/.test(next)) setAmount(next)
           }}
           inputMode="decimal"
           placeholder="0.00"

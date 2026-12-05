@@ -14,8 +14,8 @@ import type {
   Wallet,
   WalletGroup,
 } from '../types/ledger'
-import { computeBalances, computeTotalAssets } from '../lib/calc'
-import { toCents } from '../lib/money'
+import { computeAggregatedBalances, computeTotalAssets } from '../lib/calc'
+import { toCents, toYuan } from '../lib/money'
 import { nowISO } from '../lib/date'
 import { createDemoData, createInitialData, DEFAULT_WALLET_GROUPS } from './defaultData'
 import { clearWalletMemories, loadData, saveData } from './storage'
@@ -113,7 +113,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   }, [data])
 
   const balances = useMemo(
-    () => computeBalances(data.wallets, data.transactions),
+    () => computeAggregatedBalances(data.wallets, data.transactions),
     [data.wallets, data.transactions],
   )
   const totalAssets = useMemo(
@@ -138,7 +138,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     const tx: Transaction = {
       id: uid('tx'),
       type: input.type,
-      amount: toCents(input.amount) / 100,
+      amount: toYuan(toCents(input.amount)),
       categoryId: input.type === 'transfer' ? undefined : input.categoryId,
       walletId: input.walletId,
       toWalletId: input.type === 'transfer' ? input.toWalletId : undefined,
@@ -158,7 +158,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           ? {
               ...tx,
               type: input.type,
-              amount: toCents(input.amount) / 100,
+              amount: toYuan(toCents(input.amount)),
               categoryId: input.type === 'transfer' ? undefined : input.categoryId,
               walletId: input.walletId,
               toWalletId: input.type === 'transfer' ? input.toWalletId : undefined,
@@ -181,7 +181,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     const wallet: Wallet = {
       id: uid('w'),
       name: input.name.trim(),
-      initialBalance: toCents(input.initialBalance) / 100,
+      initialBalance: toYuan(toCents(input.initialBalance)),
       icon: input.icon,
       color: input.color,
       sortOrder: 0,
@@ -212,22 +212,40 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     setData((prev) => {
       const wGroups = prev.walletGroups ?? DEFAULT_WALLET_GROUPS
       const otherGroup = wGroups.find((g) => g.name === '其他')
+      const hasChildren = prev.wallets.some((w) => w.parentId === id)
+      const nextParentId =
+        input.parentId && input.parentId !== id && !hasChildren ? input.parentId : undefined
+      const canAdopt =
+        !nextParentId &&
+        input.adoptChildId &&
+        input.adoptChildId !== id &&
+        !prev.wallets.some((w) => w.parentId === input.adoptChildId)
+      const adoptId = canAdopt ? input.adoptChildId : undefined
       return {
         ...prev,
-        wallets: prev.wallets.map((w) =>
-          w.id === id
-            ? {
-                ...w,
-                name: input.name.trim(),
-                initialBalance: toCents(input.initialBalance) / 100,
-                icon: input.icon,
-                color: input.color,
-                groupId: w.parentId
-                  ? undefined
-                  : input.groupId || otherGroup?.id || undefined,
-              }
-            : w,
-        ),
+        wallets: prev.wallets.map((w) => {
+          if (w.id === id) {
+            return {
+              ...w,
+              name: input.name.trim(),
+              initialBalance: toYuan(toCents(input.initialBalance)),
+              icon: input.icon,
+              color: input.color,
+              parentId: nextParentId,
+              groupId: nextParentId
+                ? undefined
+                : input.groupId || otherGroup?.id || undefined,
+            }
+          }
+          if (adoptId && w.id === adoptId) {
+            return {
+              ...w,
+              parentId: id,
+              groupId: undefined,
+            }
+          }
+          return w
+        }),
       }
     })
   }, [])
@@ -498,22 +516,41 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const updateCategory = useCallback((id: string, input: CategoryInput) => {
-    setData((prev) => ({
-      ...prev,
-      categories: prev.categories.map((c) =>
-        c.id === id
-          ? {
+    setData((prev) => {
+      const hasChildren = prev.categories.some((c) => c.parentId === id)
+      const nextParentId =
+        input.parentId && input.parentId !== id && !hasChildren ? input.parentId : undefined
+      const canAdopt =
+        !nextParentId &&
+        input.adoptChildId &&
+        input.adoptChildId !== id &&
+        !prev.categories.some((c) => c.parentId === input.adoptChildId)
+      const adoptId = canAdopt ? input.adoptChildId : undefined
+      return {
+        ...prev,
+        categories: prev.categories.map((c) => {
+          if (c.id === id) {
+            return {
               ...c,
               name: input.name.trim(),
               type: input.type,
               icon: input.icon,
               color: input.color,
-              parentId: input.parentId || undefined,
-              groupId: input.parentId ? undefined : input.groupId || undefined,
+              parentId: nextParentId,
+              groupId: nextParentId ? undefined : input.groupId || undefined,
             }
-          : c,
-      ),
-    }))
+          }
+          if (adoptId && c.id === adoptId) {
+            return {
+              ...c,
+              parentId: id,
+              groupId: undefined,
+            }
+          }
+          return c
+        }),
+      }
+    })
   }, [])
 
   const deleteCategory = useCallback((id: string) => {

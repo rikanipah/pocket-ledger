@@ -297,15 +297,6 @@ export function CategoryManageSheet({
           }}
           title="分类管理"
           disableEsc={subView !== null}
-          footer={
-            <Button
-              onClick={() => setForm({ open: true, category: null, parentId: undefined })}
-              className="w-full"
-            >
-              <Plus size={15} />
-              新增一级分类
-            </Button>
-          }
         >
           <Segmented
             value={catType}

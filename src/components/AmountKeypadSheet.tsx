@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Delete } from 'lucide-react'
 import type { CategoryType } from '../types/ledger'
 import { parseYuanToCents, pressKey } from '../lib/money'
@@ -44,15 +44,21 @@ export function AmountKeypadSheet({
     setPrevSync({ open, value })
   }
 
+  const draftRef = useRef(draft)
+  useEffect(() => {
+    draftRef.current = draft
+  }, [draft])
+
   const handleConfirm = useCallback(() => {
-    const cents = parseYuanToCents(draft)
+    const current = draftRef.current
+    const cents = parseYuanToCents(current)
     if (cents === null || cents <= 0) {
       toast('请输入有效金额')
       return
     }
-    onConfirm(draft)
+    onConfirm(current)
     onClose()
-  }, [draft, onConfirm, onClose])
+  }, [onConfirm, onClose])
 
   useEffect(() => {
     if (!open) return
@@ -75,7 +81,13 @@ export function AmountKeypadSheet({
   const accent = type === 'expense' ? '#F43F5E' : '#10B981'
   const shown = displayAmount(draft)
   const amountSize =
-    shown.length > 14 ? 'text-[22px]' : shown.length > 10 ? 'text-[30px]' : 'text-[40px]'
+    shown.length > 16
+      ? 'text-[19px]'
+      : shown.length > 13
+        ? 'text-[24px]'
+        : shown.length > 10
+          ? 'text-[30px]'
+          : 'text-[40px]'
 
   return (
     <Sheet
@@ -89,7 +101,6 @@ export function AmountKeypadSheet({
         </Button>
       }
     >
-
       <div className="flex items-baseline justify-center gap-1 py-4">
         <span className="text-[20px] font-semibold" style={{ color: accent }}>
           ¥
@@ -111,8 +122,11 @@ export function AmountKeypadSheet({
               key={key}
               type="button"
               aria-label={isBack ? '删除' : key}
-              onClick={() => setDraft((prev) => pressKey(prev, key))}
-              className="flex h-12 items-center justify-center rounded-2xl bg-canvas text-[18px] font-semibold tabular-nums text-ink transition active:scale-95 active:bg-line"
+              onPointerDown={(e) => {
+                e.preventDefault()
+                setDraft((prev) => pressKey(prev, key))
+              }}
+              className="flex h-12 select-none touch-manipulation items-center justify-center rounded-2xl bg-canvas text-[18px] font-semibold tabular-nums text-ink active:bg-line"
             >
               {isBack ? <Delete size={19} className="text-ink-soft" /> : key}
             </button>
